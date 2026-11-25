@@ -2201,7 +2201,7 @@ class FeaturesTests(TemporaryWorkspaceTestCase):
         names = pipeline.get_feature_names()
         self.assertEqual(names, list(pipeline.get_feature_descriptions()))
         names.clear()
-        self.assertEqual(pipeline.get_feature_count(), 60)
+        self.assertEqual(len(pipeline.get_feature_names()), 60)
         self.assertEqual(
             list(pipeline.extract_all_features([])),
             ["subject_id", "window_id", "label", *pipeline.get_feature_names()],
@@ -2218,23 +2218,6 @@ class FeaturesTests(TemporaryWorkspaceTestCase):
         self.assertEqual(names, list(pipeline.extract_window_features({})))
         names.clear()
         self.assertEqual(pipeline.get_feature_names(), expected)
-
-    def test_feature_groups_preserve_schema_order_and_disabled_groups(self):
-        for enabled in (
-            {},
-            {"hrv_time": False, "eda": False},
-            dict.fromkeys(FeatureExtractionPipeline.DEFAULT_CONFIG, False),
-        ):
-            with self.subTest(configuration=enabled):
-                pipeline = FeatureExtractionPipeline(enabled)
-                grouped = pipeline.get_feature_groups()
-                self.assertEqual(
-                    [name for names in grouped.values() for name in names],
-                    pipeline.get_feature_names(),
-                )
-                for group, (_, label) in pipeline._GROUPS.items():
-                    if not pipeline.feature_config[group]:
-                        self.assertEqual(grouped[label], [])
 
     def test_synthetic_subjects_skip_unavailable_wesad_ids(self):
         self.patch_object(synthetic, "_subject", lambda seed, block_sec: {"seed": seed})

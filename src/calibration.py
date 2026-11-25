@@ -87,10 +87,6 @@ def expected_calibration_error(y: Array, proba: Array, n_bins: int = 15) -> floa
     return _calibration_errors(reliability_curve(y, proba, n_bins))[0]
 
 
-def maximum_calibration_error(y: Array, proba: Array, n_bins: int = 15) -> float:
-    return _calibration_errors(reliability_curve(y, proba, n_bins))[1]
-
-
 def brier_score(y: Array, proba: Array) -> float:
     """Binary MSE; multiclass summed Brier."""
     y, proba = _validated_predictions(y, proba)
