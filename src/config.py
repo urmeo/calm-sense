@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
+from typing import List
 
 PROJECT_ROOT = Path(__file__).parent.parent.absolute()
 
@@ -26,17 +26,6 @@ DEMO_DIR = GENERATED_DIR / "demo"
 LOGS_DIR = GENERATED_DIR / "logs"
 
 VALID_SUBJECTS: List[str] = [f"S{i}" for i in range(2, 18) if i != 12]
-
-LABEL_NAMES: Dict[int, str] = {
-    0: "not_defined",
-    1: "baseline",
-    2: "stress",
-    3: "amusement",
-    4: "meditation",
-    5: "ignore",
-    6: "ignore",
-    7: "ignore",
-}
 
 
 @dataclass(frozen=True)

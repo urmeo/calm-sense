@@ -5,7 +5,7 @@ from typing import Dict, List, Optional, Union
 import numpy as np
 
 from ..cache import verified_input
-from ..config import FS, LABEL_NAMES, VALID_SUBJECTS, WESAD_DIR
+from ..config import FS, VALID_SUBJECTS, WESAD_DIR
 from ..logging_config import LoggerMixin
 
 
@@ -13,7 +13,6 @@ class WESADLoader(LoggerMixin):
     """Load trusted WESAD pickles at their recorded sampling rates."""
 
     VALID_SUBJECTS = VALID_SUBJECTS
-    LABELS = LABEL_NAMES
 
     CHEST_FS = FS.CHEST
     WRIST_ACC_FS = FS.WRIST_ACC
