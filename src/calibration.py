@@ -7,7 +7,7 @@ Array = Union[np.ndarray, list]
 BINARY_BRIER_DEFINITION = "positive_class_mse"
 
 
-def _validated_predictions(y: Array, proba: Array) -> tuple[np.ndarray, np.ndarray]:
+def validate_predictions(y: Array, proba: Array) -> tuple[np.ndarray, np.ndarray]:
     y = np.asarray(y)
     proba = np.asarray(proba, dtype=float)
     if y.ndim != 1 or not len(y):
@@ -29,7 +29,7 @@ def _validated_predictions(y: Array, proba: Array) -> tuple[np.ndarray, np.ndarr
 
 
 def _confidence_correct(y: Array, proba: Array):
-    y, proba = _validated_predictions(y, proba)
+    y, proba = validate_predictions(y, proba)
     if proba.ndim == 1:
         conf = np.maximum(proba, 1.0 - proba)
         pred = (proba > 0.5).astype(int)
@@ -89,7 +89,7 @@ def expected_calibration_error(y: Array, proba: Array, n_bins: int = 15) -> floa
 
 def brier_score(y: Array, proba: Array) -> float:
     """Binary MSE; multiclass summed Brier."""
-    y, proba = _validated_predictions(y, proba)
+    y, proba = validate_predictions(y, proba)
     if proba.ndim == 1:
         return float(np.mean((proba - y) ** 2))
     if proba.shape[1] == 2:
@@ -141,7 +141,7 @@ def summary(y: Array, proba: Array, n_bins: int = 15) -> Dict[str, object]:
 
 def net_benefit(y: Array, p_pos: Array, thresholds: np.ndarray) -> np.ndarray:
     """Compute net benefit for finite thresholds in [0, 1)."""
-    y, p_pos = _validated_predictions(y, p_pos)
+    y, p_pos = validate_predictions(y, p_pos)
     if p_pos.ndim != 1:
         raise ValueError("net_benefit requires a positive-class probability vector")
     thresholds = np.asarray(thresholds, dtype=float)

@@ -15,7 +15,7 @@ from sklearn.model_selection import LeaveOneGroupOut
 from scripts.calibration import _pooled_proba
 from scripts.analysis import load_feature_data
 from scripts.run_experiment import CLF_NAMES, build_pipeline, load_cached, prepare_task
-from src.calibration import brier_score
+from src.calibration import validate_predictions
 from src.config import RESULTS_DIR
 from src.utils import write_json, analysis_provenance, benchmark_reference
 
@@ -37,7 +37,7 @@ def loso_pos_proba(key, X, y, groups):
 def operating_point(y_true, p1):
     y_true = np.asarray(y_true)
     p1 = np.asarray(p1, dtype=float)
-    brier_score(y_true, p1)
+    validate_predictions(y_true, p1)
     if len(np.unique(y_true)) != 2:
         raise ValueError(
             "An ROC operating point requires both baseline and stress labels"
@@ -72,7 +72,7 @@ def run():
         name = CLF_NAMES[key]
         try:
             y_true, p1 = loso_pos_proba(key, X, y, groups)
-            brier_score(y_true, p1)
+            validate_predictions(y_true, p1)
             if len(np.unique(y_true)) != 2:
                 raise ValueError(
                     "AUROC and AUPRC require both baseline and stress labels"

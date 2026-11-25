@@ -220,14 +220,20 @@ def benchmark_reference(
     return hashlib.sha256(payload).hexdigest()
 
 
+def verify_benchmark_unchanged(results_dir: Union[str, Path], benchmark_sha256) -> None:
+    if benchmark_sha256 is None:
+        return
+    path = Path(results_dir) / "metrics.json"
+    if not path.exists() or sha256_file(path) != benchmark_sha256:
+        raise ValueError("Primary benchmark changed during the analysis")
+    if benchmark_reference(results_dir, shared_cache=False) != benchmark_sha256:
+        raise ValueError("Primary benchmark context changed during the analysis")
+
+
 def analysis_provenance(results_dir: Union[str, Path], benchmark_sha256) -> dict:
     context = provenance()
     if benchmark_sha256 is not None:
-        path = Path(results_dir) / "metrics.json"
-        if not path.exists() or sha256_file(path) != benchmark_sha256:
-            raise ValueError("Primary benchmark changed during the analysis")
-        if benchmark_reference(results_dir, shared_cache=False) != benchmark_sha256:
-            raise ValueError("Primary benchmark context changed during the analysis")
+        verify_benchmark_unchanged(results_dir, benchmark_sha256)
         context["primary_benchmark_sha256"] = benchmark_sha256
         context["source_file_sha256"] = pipeline_source_sha256()
     return context

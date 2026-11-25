@@ -101,7 +101,7 @@ def _fit_calibrator(raw, y, method):
         raise ValueError(f"Unknown calibration method: {method}")
     raw = np.asarray(raw, dtype=float)
     y = np.asarray(y)
-    cal.brier_score(y, raw)
+    cal.validate_predictions(y, raw)
     if method == "isotonic":
         return IsotonicRegression(out_of_bounds="clip").fit(raw, y)
     if len(np.unique(y)) == 1:

@@ -1731,7 +1731,8 @@ class AnalysisPublicationTests(fixtures.TemporaryWorkspaceTestCase):
                 self.patch_object(
                     module, "benchmark_reference", lambda *args, **kwargs: None
                 )
-                self.patch_object(module, "analysis_provenance", lambda *args: {})
+                if module is not ablation:
+                    self.patch_object(module, "analysis_provenance", lambda *args: {})
 
                 if module is cross_dataset:
                     frame = pd.DataFrame(
