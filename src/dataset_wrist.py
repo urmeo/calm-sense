@@ -7,6 +7,7 @@ import pandas as pd
 
 from .cache import cache_fingerprint, extraction_context
 from .config import (
+    FEATURE_PARAMS,
     FILTER_PARAMS,
     FS,
     PROCESSED_DATA_DIR,
@@ -33,9 +34,9 @@ class WristDataset(LoggerMixin):
 
     def __init__(
         self,
-        window_sec: float = 60.0,
-        overlap: float = 0.5,
-        purity: float = 0.9,
+        window_sec: float = FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        overlap: float = FEATURE_PARAMS.WINDOW_OVERLAP,
+        purity: float = FEATURE_PARAMS.LABEL_PURITY,
         data_path: Optional[Union[str, Path]] = None,
     ):
         _window_parameters(window_sec, overlap, purity, FS.WRIST_EDA)
@@ -185,9 +186,9 @@ def load_wrist(data_path: Optional[Union[str, Path]] = None) -> Optional[pd.Data
         return None
     frame = pd.read_parquet(path)
     parameters = {
-        "window_sec": 60.0,
-        "overlap": 0.5,
-        "purity": 0.9,
+        "window_sec": FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        "overlap": FEATURE_PARAMS.WINDOW_OVERLAP,
+        "purity": FEATURE_PARAMS.LABEL_PURITY,
         "eda_sampling_rate": FS.WRIST_EDA,
         "eda_lowpass_hz": FILTER_PARAMS.WRIST_EDA_LOWPASS,
         "eda_filter_order": FILTER_PARAMS.EDA_FILTER_ORDER,

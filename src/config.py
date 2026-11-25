@@ -67,6 +67,7 @@ FILTER_PARAMS = FilterParams()
 class FeatureParams:
     WINDOW_SIZE_SEC: float = 60.0
     WINDOW_OVERLAP: float = 0.5
+    LABEL_PURITY: float = 0.9
     EPSILON: float = 1e-10
 
 

@@ -7,6 +7,8 @@ from typing import Any, Callable, Generator, Union, cast
 
 from .artifacts import publish_files
 
+BENCHMARK_PROTOCOL_VERSION = 2
+
 
 def set_seed(seed: int = 42, deterministic: bool = True) -> None:
     """PYTHONHASHSEED affects child processes."""
@@ -156,7 +158,10 @@ def benchmark_reference(
         return None
     payload = path.read_bytes()
     metrics = json.loads(payload)
-    if not isinstance(metrics, dict) or metrics.get("benchmark_protocol_version") != 2:
+    if (
+        not isinstance(metrics, dict)
+        or metrics.get("benchmark_protocol_version") != BENCHMARK_PROTOCOL_VERSION
+    ):
         return None
     context, inputs = metrics.get("provenance", {}), metrics.get("inputs", {})
     if not isinstance(context, dict) or not isinstance(inputs, dict):

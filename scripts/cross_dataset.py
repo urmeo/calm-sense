@@ -23,6 +23,7 @@ from scripts.analysis import save_figure, stage_analysis_outputs
 from src.artifacts import publish_files
 from src.cache import verified_input
 from src.config import (
+    FEATURE_PARAMS,
     FIGURES_DIR,
     FS,
     PROCESSED_DATA_DIR,
@@ -34,12 +35,9 @@ from src.config import (
 from src.datasets import non_eeg
 from src.datasets.records import record_files
 from src.portable import (
-    OVERLAP,
     PORTABLE_FEATURE_COLUMNS,
     PORTABLE_SCHEMA_VERSION,
     PORTABLE_SIGNAL_UNITS,
-    PURITY,
-    WINDOW_SEC,
     wesad_portable,
 )
 from src.utils import (
@@ -69,9 +67,9 @@ def _cache_schema(dataset):
         "signal_units": PORTABLE_SIGNAL_UNITS[dataset],
         "hr_window_boundary": "include_timestamps_in_[start,end)",
         "sampling_rates_hz": rates,
-        "window_seconds": WINDOW_SEC,
-        "overlap": OVERLAP,
-        "wesad_label_purity": PURITY,
+        "window_seconds": FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        "overlap": FEATURE_PARAMS.WINDOW_OVERLAP,
+        "wesad_label_purity": FEATURE_PARAMS.LABEL_PURITY,
         "feature_columns": PORTABLE_FEATURE_COLUMNS,
         "extractor_sha256": {
             path: sha256_file(PROJECT_ROOT / path)
@@ -308,8 +306,8 @@ def run(*, rebuild=False):
             "finite_sample_timestamps": "original_sample_positions",
             "signal_units": PORTABLE_SIGNAL_UNITS,
             "hr_window_boundary": "include_timestamps_in_[start,end)",
-            "window_seconds": WINDOW_SEC,
-            "overlap": OVERLAP,
+            "window_seconds": FEATURE_PARAMS.WINDOW_SIZE_SEC,
+            "overlap": FEATURE_PARAMS.WINDOW_OVERLAP,
             "packages": {
                 name: version(name)
                 for name in ("numpy", "scipy", "pandas", "scikit-learn", "neurokit2")
