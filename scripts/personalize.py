@@ -55,10 +55,14 @@ def _stratified_split(y, frac, rng):
     return np.array(ev, dtype=int), np.array(pool, dtype=int)
 
 
-def _sample_k(y_pool, k, rng):
-    """Balanced enrollment may yield fewer than k windows."""
+def _validate_budget(k):
     if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1:
         raise ValueError("Enrollment budgets must be positive integers")
+
+
+def _sample_k(y_pool, k, rng):
+    """Balanced enrollment may yield fewer than k windows."""
+    _validate_budget(k)
     y_pool = np.asarray(y_pool)
     if y_pool.ndim != 1:
         raise ValueError("Enrollment labels must be one-dimensional")
@@ -86,7 +90,7 @@ def compute(X, y, groups, model="rf", k_values=K_VALUES):
     if not k_values or len(set(k_values)) != len(k_values):
         raise ValueError("Provide at least one distinct positive enrollment budget")
     for k in k_values:
-        _sample_k(np.array([], dtype=int), k, np.random.RandomState(SEED))
+        _validate_budget(k)
     factory = lambda: build_pipeline(model)
     logo = LeaveOneGroupOut()
     rng = np.random.RandomState(SEED)

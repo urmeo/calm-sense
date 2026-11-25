@@ -17,7 +17,7 @@ from scripts.run_experiment import (
     prepare_task,
 )
 from src.config import FIGURES_DIR, RESULTS_DIR
-from src.utils import atomic_write_text, analysis_provenance, benchmark_reference
+from src.utils import atomic_write_text, benchmark_reference, verify_benchmark_unchanged
 
 FEATURE_GROUPS = ["HRV", "EDA", "TEMP", "RESP", "ACC"]
 
@@ -63,7 +63,7 @@ def run():
         )
         print(f"  {name:32s} ({len(cols):2d} feat)  acc={res['accuracy_mean']:.3f}")
 
-    analysis_provenance(RESULTS_DIR, benchmark_sha)
+    verify_benchmark_unchanged(RESULTS_DIR, benchmark_sha)
     df = pd.DataFrame(rows)
     if benchmark_sha is not None:
         df["benchmark_sha256"] = benchmark_sha
