@@ -61,7 +61,7 @@ def _validate_budget(k):
 
 
 def _sample_k(y_pool, k, rng):
-    """Balanced enrollment may yield fewer than k windows."""
+    """Draw at most ``k`` class-balanced enrollment windows."""
     _validate_budget(k)
     y_pool = np.asarray(y_pool)
     if y_pool.ndim != 1:

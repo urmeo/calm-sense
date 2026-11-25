@@ -1,4 +1,7 @@
-"""Fixed defaults; tuning runs are separate."""
+"""Feature-model registry: keys, display names, and fixed benchmark hyperparameters.
+
+scripts/tuning.py searches alternatives without changing these defaults.
+"""
 
 from importlib import import_module
 from typing import Any, Dict

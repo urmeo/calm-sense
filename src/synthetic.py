@@ -75,10 +75,10 @@ def _chest_block(
         ),
         sample_count,
     )
-    # Minimum duration
+    two_breaths_sec = ceil(2 * 60 / RESP_RATE[condition])
     resp = _fit_length(
         nk.rsp_simulate(
-            duration=max(seconds, ceil(2 * 60 / RESP_RATE[condition])),
+            duration=max(seconds, two_breaths_sec),
             sampling_rate=CHEST_FS,
             respiratory_rate=RESP_RATE[condition],
             random_state=seed,

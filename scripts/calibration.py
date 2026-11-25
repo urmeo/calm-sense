@@ -160,7 +160,7 @@ def _global_calibrator(factory, Xtr, ytr, gtr, method):
 
 
 def loso_recalibrated_proba(factory, X, y, groups, method="isotonic"):
-    """Training-subject OOF probabilities fit calibrators."""
+    """Fit each fold's calibrator on training subjects' out-of-fold probabilities."""
     logo = LeaveOneGroupOut()
     yt, pp = [], []
     for train_idx, test_idx in logo.split(X, y, groups):

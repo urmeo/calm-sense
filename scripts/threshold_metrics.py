@@ -1,6 +1,7 @@
-"""Save pooled LOSO ROC curves.
+"""Save pooled LOSO ROC curves with AUROC and AUPRC for each feature model.
 
-Youden-J selection and scoring share labels; operating points are exploratory.
+The Youden-J operating point is chosen and scored on the same pooled predictions,
+so it is exploratory.
 """
 
 import sys

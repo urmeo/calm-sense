@@ -121,7 +121,10 @@ def _unit_metric(value, name):
 
 
 def _unverified_sections(metrics, out):
-    """Protocol versions apply only to the recorded analysis."""
+    """Return sections not linked to the primary benchmark.
+
+    Raises if a section that claims the link no longer matches the benchmark.
+    """
     sections = set(out) & {
         "shap",
         "stats",

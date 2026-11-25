@@ -129,7 +129,7 @@ def cnn_loso(x_raw, y, groups):
 
 
 def nonoverlap_mask(groups):
-    """Alternating windows remove direct overlap at the default 50%."""
+    """Keep every other window per subject so 50%-overlap windows share no samples."""
     keep = np.zeros(len(groups), dtype=bool)
     for g in np.unique(groups):
         idx = np.where(groups == g)[0]
