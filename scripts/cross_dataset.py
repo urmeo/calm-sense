@@ -77,12 +77,11 @@ def _cache_schema(dataset):
                 "src/portable.py",
                 "src/config.py",
                 "src/preprocessing/filters.py",
-                (
-                    "src/data/loader.py"
+                *(
+                    ("src/data/loader.py", "src/preprocessing/bvp.py")
                     if dataset == "wesad"
-                    else "src/datasets/non_eeg.py"
+                    else ("src/datasets/non_eeg.py", "src/datasets/records.py")
                 ),
-                *(() if dataset == "wesad" else ("src/datasets/records.py",)),
             )
         },
         "extraction_packages": {
