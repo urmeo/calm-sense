@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 
 from .config import FEATURE_PARAMS, FS
-from .data.loader import WESADLoader
+from .data.loader import WESADLoader, window_label
+from .preprocessing.bvp import detect_bvp_peaks
 from .preprocessing.filters import _positive_number
 
 PORTABLE_SCHEMA_VERSION = 3
@@ -62,23 +63,9 @@ def portable_features(
     return feats
 
 
-def _window_label(labels: np.ndarray, keep: set) -> Optional[int]:
-    if not len(labels):
-        return None
-    values, counts = np.unique(labels, return_counts=True)
-    dominant = values[counts.argmax()]
-    if dominant not in keep:
-        return None
-    if counts.max() / counts.sum() < FEATURE_PARAMS.LABEL_PURITY:
-        return None
-    return int(dominant)
-
-
 def wesad_portable(
     subjects: Optional[List[str]] = None, data_path: Optional[Union[str, Path]] = None
 ) -> pd.DataFrame:
-    import neurokit2 as nk
-
     loader = WESADLoader(data_path=data_path)
     subjects = loader.subjects if subjects is None else subjects
     if not subjects or len(set(subjects)) != len(subjects):
@@ -98,12 +85,7 @@ def wesad_portable(
             np.sum(np.asarray(wrist["ACC"], dtype=float) ** 2, axis=1)
         )
 
-        peaks = np.asarray(
-            nk.ppg_findpeaks(
-                nk.ppg_clean(bvp, sampling_rate=cast(Any, FS.WRIST_BVP)),
-                sampling_rate=cast(Any, FS.WRIST_BVP),
-            )["PPG_Peaks"]
-        )
+        peaks = detect_bvp_peaks(bvp)
         beat_hr = 60.0 / (np.diff(peaks) / FS.WRIST_BVP)
         beat_times = peaks[1:] / FS.WRIST_BVP
 
@@ -111,9 +93,10 @@ def wesad_portable(
         window_start = 0.0
         while window_start + window_sec <= duration:
             window_end = window_start + window_sec
-            lab = _window_label(
+            lab = window_label(
                 labels[int(window_start * FS.CHEST) : int(window_end * FS.CHEST)],
-                {1, 2},
+                FEATURE_PARAMS.LABEL_PURITY,
+                eligible={1, 2},
             )
             if lab is not None:
                 eda_start = int(window_start * FS.WRIST_EDA)

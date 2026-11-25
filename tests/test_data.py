@@ -1762,7 +1762,7 @@ class EDAFilterTests(PatchedTestCase):
         with patch("src.dataset_wrist.WESADLoader", return_value=loader):
             builder = WristDataset()
         peaks = np.arange(32, 120 * int(FS.WRIST_BVP), int(FS.WRIST_BVP))
-        with patch.object(builder, "_bvp_peaks", return_value=peaks):
+        with patch("src.dataset_wrist.detect_bvp_peaks", return_value=peaks):
             windows, labels = builder._process_subject("S2")
         self.assertEqual(labels, [1, 1, 1])
         middle = windows[1]

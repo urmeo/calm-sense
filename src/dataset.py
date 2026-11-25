@@ -18,7 +18,7 @@ from .config import (
     VALID_SUBJECTS,
     WESAD_DIR,
 )
-from .data.loader import WESADLoader
+from .data.loader import CONDITION_LABELS, WESADLoader, window_label
 from .features.feature_pipeline import FEATURE_SCHEMA_VERSION, FeatureExtractionPipeline
 from .logging_config import get_logger, LoggerMixin
 from .preprocessing.ecg_processor import ECGProcessor
@@ -30,7 +30,6 @@ from .preprocessing.filters import (
 )
 from .utils import sha256_file
 
-CONDITION_LABELS = {1: "baseline", 2: "stress", 3: "amusement"}
 CNN_CHANNELS = ["ECG", "EDA", "Temp", "Resp", "ACC"]
 CNN_LENGTH = 1024
 FEATURE_METADATA = {
@@ -75,21 +74,6 @@ def _validate_feature_columns(frame, *, device):
         raise ValueError(
             f"Cached {device} feature columns do not match the current schema"
         )
-
-
-def window_label(labels: np.ndarray, purity: float) -> Optional[int]:
-    if not np.isfinite(purity) or not 0 < purity <= 1:
-        raise ValueError("purity must be finite and in (0, 1]")
-    labels = np.asarray(labels).flatten()
-    if not len(labels):
-        return None
-    values, counts = np.unique(labels, return_counts=True)
-    dominant = values[counts.argmax()]
-    if dominant not in CONDITION_LABELS:
-        return None
-    if counts.max() / counts.sum() < purity:
-        return None
-    return int(dominant)
 
 
 class WindowedDataset(LoggerMixin):

@@ -14,17 +14,12 @@ from .config import (
     VALID_SUBJECTS,
     WESAD_DIR,
 )
-from .data.loader import WESADLoader
-from .dataset import (
-    CONDITION_LABELS,
-    FEATURE_METADATA,
-    _cache_matches,
-    _validate_feature_columns,
-    window_label,
-)
+from .data.loader import CONDITION_LABELS, WESADLoader, window_label
+from .dataset import FEATURE_METADATA, _cache_matches, _validate_feature_columns
 from .features.feature_pipeline import FeatureExtractionPipeline
 from .logging_config import LoggerMixin
 from .preprocessing.ecg_processor import ECGProcessor
+from .preprocessing.bvp import detect_bvp_peaks
 from .preprocessing.eda_processor import EDAProcessor
 from .preprocessing.filters import _window_parameters
 
@@ -54,13 +49,6 @@ class WristDataset(LoggerMixin):
     def _window_label(self, labels: np.ndarray) -> Optional[int]:
         return window_label(labels, self.purity)
 
-    def _bvp_peaks(self, bvp: np.ndarray) -> np.ndarray:
-        import neurokit2 as nk
-
-        clean = nk.ppg_clean(bvp, sampling_rate=int(FS.WRIST_BVP))
-        info = nk.ppg_findpeaks(clean, sampling_rate=int(FS.WRIST_BVP))
-        return np.asarray(info["PPG_Peaks"])
-
     def _process_subject(self, subject_id: str) -> Tuple[List[dict], List[int]]:
         data = self.loader.load_subject(subject_id)
         wrist = data["wrist"]
@@ -72,7 +60,7 @@ class WristDataset(LoggerMixin):
         acc = np.asarray(wrist["ACC"], dtype=float)
         acc_mag = np.sqrt(np.sum(acc**2, axis=1))
 
-        peaks = self._bvp_peaks(bvp)
+        peaks = detect_bvp_peaks(bvp)
         eda_filt = self.eda.lowpass_filter(eda, cutoff=FILTER_PARAMS.WRIST_EDA_LOWPASS)
         tonic, phasic = self.eda.decompose_eda(eda_filt)
         _, scr_features = self.eda.detect_scr_peaks(phasic)
