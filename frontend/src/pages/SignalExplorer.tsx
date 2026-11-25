@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Chart, { type ChartOption } from '../components/Chart';
 import { ZoomIn, ZoomOut, RefreshCw } from 'lucide-react';
 import PageHeading from '../components/PageHeading';
@@ -30,7 +30,7 @@ const CONDITIONS: Record<string, { background: string; color: string; swatch: st
   Amusement: { background: 'rgba(214, 158, 46, 0.10)', color: '#D69E2E', swatch: 'bg-yellow-200', label: 'Amusement (Fun Videos)' },
 };
 
-const SignalPlots: React.FC<{ signalData: SignalRecording; subject: string }> = ({ signalData, subject }) => {
+function SignalPlots({ signalData, subject }: { signalData: SignalRecording; subject: string }) {
   const [visibleSignals, setVisibleSignals] = useState({ ecg: true, eda: true, temp: true, acc: false });
   const duration = recordingDuration(signalData);
   const sampleStep = signalData.time[1] - signalData.time[0];
@@ -150,9 +150,9 @@ const SignalPlots: React.FC<{ signalData: SignalRecording; subject: string }> = 
       </div>
     </div>
   );
-};
+}
 
-const SignalExplorer: React.FC = () => {
+export default function SignalExplorer() {
   const [selectedSubject, setSelectedSubject] = useState(subjects[0] ?? '');
   const recording = recordings[selectedSubject];
   return (
@@ -183,6 +183,4 @@ const SignalExplorer: React.FC = () => {
       )}
     </div>
   );
-};
-
-export default SignalExplorer;
+}

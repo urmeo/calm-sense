@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Trophy, AlertTriangle, Activity } from 'lucide-react';
 import results, { shapContext } from '../data';
 import Panel from '../components/Panel';
@@ -11,7 +11,7 @@ import { formatPercent as pct, matchedGap } from '../lib/benchmarks';
 
 type Task = 'binary' | 'multiclass';
 
-const ModelComparison: React.FC = () => {
+export default function ModelComparison() {
   const [task, setTask] = useState<Task>('binary');
   const data = results[task];
   const models = [...data.models].sort(
@@ -134,6 +134,4 @@ const ModelComparison: React.FC = () => {
       </div>
     </div>
   );
-};
-
-export default ModelComparison;
+}

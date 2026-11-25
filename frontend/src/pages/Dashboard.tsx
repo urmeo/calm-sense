@@ -1,4 +1,4 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { Activity, Brain, Layers, Award } from 'lucide-react';
 import results, { shapContext } from '../data';
 import Panel from '../components/Panel';
@@ -14,24 +14,26 @@ const CARD_COLORS: Record<string, string> = {
   orange: 'bg-orange-100 dark:bg-orange-900/30',
 };
 
-const MetricCard: React.FC<{
+function MetricCard({ title, value, icon, color = 'blue' }: {
   title: string;
   value: string | number;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color?: string;
-}> = ({ title, value, icon, color = 'blue' }) => (
-  <Panel>
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{title}</p>
-        <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+}) {
+  return (
+    <Panel>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{title}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+        </div>
+        <div className={`p-3 rounded-lg ${CARD_COLORS[color]}`}>{icon}</div>
       </div>
-      <div className={`p-3 rounded-lg ${CARD_COLORS[color]}`}>{icon}</div>
-    </div>
-  </Panel>
-);
+    </Panel>
+  );
+}
 
-const FeatureImportanceChart: React.FC = () => {
+function FeatureImportanceChart() {
   const palette = ['#3182CE', '#38A169', '#D69E2E', '#E53E3E', '#805AD5', '#DD6B20', '#319795', '#D53F8C'];
   const data = [...(results.shap ?? [])]
     .sort((a, b) => b.mean_abs_shap - a.mean_abs_shap)
@@ -47,9 +49,9 @@ const FeatureImportanceChart: React.FC = () => {
       />}
     </Panel>
   );
-};
+}
 
-const OptimismGapChart: React.FC = () => {
+function OptimismGapChart() {
   const loso = results.binary.loso_matched_accuracy;
   const within = results.binary.within_subject_accuracy;
   const gap = matchedGap(loso, within);
@@ -71,9 +73,9 @@ const OptimismGapChart: React.FC = () => {
       />}
     </Panel>
   );
-};
+}
 
-const ModelComparisonList: React.FC = () => {
+function ModelComparisonList() {
   const models = [...results.binary.models].sort(
     (a, b) => b.accuracy_mean - a.accuracy_mean
   );
@@ -97,9 +99,9 @@ const ModelComparisonList: React.FC = () => {
       </div>
     </Panel>
   );
-};
+}
 
-const DatasetSummary: React.FC = () => {
+function DatasetSummary() {
   const { binary, multiclass } = results;
   const rows: [string, string | number][] = [
     ['Dataset', 'WESAD (chest signals)'],
@@ -122,9 +124,9 @@ const DatasetSummary: React.FC = () => {
       </div>
     </Panel>
   );
-};
+}
 
-const Dashboard: React.FC = () => {
+export default function Dashboard() {
   const { binary, multiclass } = results;
 
   return (
@@ -153,6 +155,4 @@ const Dashboard: React.FC = () => {
       </div>
     </div>
   );
-};
-
-export default Dashboard;
+}
