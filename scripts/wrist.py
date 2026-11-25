@@ -11,8 +11,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from scripts.run_experiment import (
-    CLASSIFIERS,
-    CLF_NAMES,
     _prepare_features,
     build_pipeline,
     loso_evaluate,
@@ -21,6 +19,7 @@ from scripts.analysis import save_figure
 from src.config import FIGURES_DIR, RESULTS_DIR
 from src.dataset_wrist import WristDataset, load_wrist
 from src.features.feature_pipeline import FEATURE_SCHEMA_VERSION
+from src.models.ml.classifiers import FEATURE_MODELS, MODEL_NAMES
 from src.utils import (
     feature_frame_sha256,
     write_json,
@@ -81,17 +80,17 @@ def run():
     )
 
     rows = []
-    for key in CLASSIFIERS:
+    for key in FEATURE_MODELS:
         res = loso_evaluate(lambda k=key: build_pipeline(k), X, y, groups)
         rows.append(
             {
-                "model": CLF_NAMES[key],
+                "model": MODEL_NAMES[key],
                 "accuracy_mean": res["accuracy_mean"],
                 "f1_macro_mean": res["f1_macro_mean"],
             }
         )
         print(
-            f"  {CLF_NAMES[key]:20s} acc={res['accuracy_mean']:.3f} f1={res['f1_macro_mean']:.3f}"
+            f"  {MODEL_NAMES[key]:20s} acc={res['accuracy_mean']:.3f} f1={res['f1_macro_mean']:.3f}"
         )
 
     best = max(rows, key=lambda r: r["accuracy_mean"])

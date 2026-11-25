@@ -6,13 +6,10 @@ from typing import Any, cast, Dict, List, Optional, Union
 import numpy as np
 import pandas as pd
 
-from .config import FS
+from .config import FEATURE_PARAMS, FS
 from .data.loader import WESADLoader
 from .preprocessing.filters import _positive_number
 
-WINDOW_SEC = 60.0
-OVERLAP = 0.5
-PURITY = 0.9
 PORTABLE_SCHEMA_VERSION = 3
 PORTABLE_SIGNAL_UNITS = {
     "wesad": {"EDA": "uS", "TEMP": "degC", "ACC": "1/64 g", "HR": "bpm"},
@@ -72,7 +69,7 @@ def _window_label(labels: np.ndarray, keep: set) -> Optional[int]:
     dominant = values[counts.argmax()]
     if dominant not in keep:
         return None
-    if counts.max() / counts.sum() < PURITY:
+    if counts.max() / counts.sum() < FEATURE_PARAMS.LABEL_PURITY:
         return None
     return int(dominant)
 
@@ -86,7 +83,8 @@ def wesad_portable(
     subjects = loader.subjects if subjects is None else subjects
     if not subjects or len(set(subjects)) != len(subjects):
         raise ValueError("subjects must be a nonempty list without duplicates")
-    step = WINDOW_SEC * (1 - OVERLAP)
+    window_sec = FEATURE_PARAMS.WINDOW_SIZE_SEC
+    step = window_sec * (1 - FEATURE_PARAMS.WINDOW_OVERLAP)
     rows = []
 
     for subject_id in subjects:
@@ -111,8 +109,8 @@ def wesad_portable(
 
         duration = len(labels) / FS.CHEST
         window_start = 0.0
-        while window_start + WINDOW_SEC <= duration:
-            window_end = window_start + WINDOW_SEC
+        while window_start + window_sec <= duration:
+            window_end = window_start + window_sec
             lab = _window_label(
                 labels[int(window_start * FS.CHEST) : int(window_end * FS.CHEST)],
                 {1, 2},

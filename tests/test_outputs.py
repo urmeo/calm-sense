@@ -127,7 +127,7 @@ class BenchmarkOutputTests(fixtures.PatchedTestCase):
             self.patch(name, directory)
         self.patch("load_cached", return_value=(self.frame, self.raw))
         self.patch("set_seed")
-        self.patch("CLASSIFIERS", ["rf"])
+        self.patch("FEATURE_MODELS", ["rf"])
         self.patch("build_pipeline", side_effect=lambda key: FixtureEstimator())
         self.evaluate = self.patch("loso_evaluate", side_effect=self.evaluate_features)
         self.patch("kfold_accuracy", return_value=0.75)

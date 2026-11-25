@@ -54,6 +54,14 @@ _CLASSIFIERS = {
     "xgb": ("xgboost", "XGBClassifier"),
     "lgbm": ("lightgbm", "LGBMClassifier"),
 }
+FEATURE_MODELS = tuple(_CLASSIFIERS)
+MODEL_NAMES = {
+    "lr": "Logistic Regression",
+    "rf": "Random Forest",
+    "xgb": "XGBoost",
+    "lgbm": "LightGBM",
+    "cnn": "1D-CNN",
+}
 _ALIASES = {
     "logistic": "lr",
     "random_forest": "rf",

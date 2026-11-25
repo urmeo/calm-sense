@@ -16,17 +16,16 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 from sklearn.model_selection import GridSearchCV, GroupKFold, LeaveOneGroupOut
 
 from scripts.analysis import analysis_directories, load_feature_data, save_figure
-from scripts.run_experiment import (
-    BENCHMARK_PROTOCOL_VERSION,
-    CLASSIFIERS,
-    CLF_NAMES,
-    build_pipeline,
-    load_cached,
-    prepare_task,
-)
+from scripts.run_experiment import build_pipeline, load_cached, prepare_task
 from src.config import DEMO_DIR, FIGURES_DIR, RESULTS_DIR, SEED
 from src.features.feature_pipeline import FEATURE_SCHEMA_VERSION
-from src.utils import write_json, analysis_provenance, benchmark_reference
+from src.models.ml.classifiers import FEATURE_MODELS, MODEL_NAMES
+from src.utils import (
+    BENCHMARK_PROTOCOL_VERSION,
+    analysis_provenance,
+    benchmark_reference,
+    write_json,
+)
 
 GRIDS = {
     "lr": {"clf__C": [0.1, 1.0, 10.0]},
@@ -97,9 +96,9 @@ def tune_model(key, X, y, groups, inner_splits=3):
 
 def compute(X, y, groups, inner_splits=3):
     out = {}
-    for key in CLASSIFIERS:
+    for key in FEATURE_MODELS:
         df, params = tune_model(key, X, y, groups, inner_splits)
-        out[CLF_NAMES[key]] = {
+        out[MODEL_NAMES[key]] = {
             "accuracy_mean": float(df["accuracy"].mean()),
             "accuracy_std": float(df["accuracy"].std()),
             "f1_macro_mean": float(df["f1_macro"].mean()),

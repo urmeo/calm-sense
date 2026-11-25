@@ -6,8 +6,8 @@ from typing import Any, cast, Optional
 import numpy as np
 import pandas as pd
 
-from ..config import EXTERNAL_DATA_DIR
-from ..portable import OVERLAP, PORTABLE_FEATURE_COLUMNS, WINDOW_SEC, portable_features
+from ..config import EXTERNAL_DATA_DIR, FEATURE_PARAMS
+from ..portable import PORTABLE_FEATURE_COLUMNS, portable_features
 from .records import read_annotations, read_record
 
 DATA_DIR = (
@@ -49,8 +49,8 @@ def build(subjects: Optional[list] = None) -> pd.DataFrame:
         raise ValueError(
             "subjects must contain distinct Non-EEG IDs from Subject1 to Subject20"
         )
-    window_samples = int(WINDOW_SEC * ACC_FS)
-    step_samples = int(window_samples * (1 - OVERLAP))
+    window_samples = int(FEATURE_PARAMS.WINDOW_SIZE_SEC * ACC_FS)
+    step_samples = int(window_samples * (1 - FEATURE_PARAMS.WINDOW_OVERLAP))
     rows = []
 
     for subject_id in subjects:

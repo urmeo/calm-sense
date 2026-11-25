@@ -14,12 +14,12 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 from scripts.calibration import _pooled_proba
 from scripts.analysis import load_feature_data
-from scripts.run_experiment import CLF_NAMES, build_pipeline, load_cached, prepare_task
+from scripts.run_experiment import build_pipeline, load_cached, prepare_task
 from src.calibration import validate_predictions
 from src.config import RESULTS_DIR
+from src.models.ml.classifiers import FEATURE_MODELS, MODEL_NAMES
 from src.utils import write_json, analysis_provenance, benchmark_reference
 
-FEATURE_MODELS = ["lr", "rf", "xgb", "lgbm"]
 POINT_MODEL = "rf"
 
 
@@ -69,7 +69,7 @@ def run():
 
     out = {"task": "binary", "n_windows": int(len(y)), "models": []}
     for key in FEATURE_MODELS:
-        name = CLF_NAMES[key]
+        name = MODEL_NAMES[key]
         try:
             y_true, p1 = loso_pos_proba(key, X, y, groups)
             validate_predictions(y_true, p1)

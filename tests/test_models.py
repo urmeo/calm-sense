@@ -1161,7 +1161,7 @@ class MethodologyTests(fixtures.TemporaryWorkspaceTestCase):
         self.patch_object(
             run_experiment, "build_pipeline", lambda key: InverseEstimator()
         )
-        self.patch_object(run_experiment, "CLASSIFIERS", ["rf"])
+        self.patch_object(run_experiment, "FEATURE_MODELS", ["rf"])
         self.patch_object(
             run_experiment, "TASKS", {"binary": run_experiment.TASKS["binary"]}
         )
