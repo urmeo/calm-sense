@@ -10,7 +10,7 @@ from .filters import _positive_integer, _positive_number
 
 
 class ECGProcessor(LoggerMixin):
-    """Detect R-peaks with NeuroKit2, or a simplified Pan-Tompkins fallback."""
+    """Band-pass ECG, detect R-peaks with NeuroKit2, and clean RR intervals."""
 
     def __init__(self, sampling_rate: float = FS.CHEST):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
@@ -49,14 +49,10 @@ class ECGProcessor(LoggerMixin):
             return np.array([], dtype=int)
         duration_sec = len(ecg) / self.sampling_rate
 
-        try:
-            import neurokit2 as nk
+        import neurokit2 as nk
 
-            _, info = nk.ecg_peaks(ecg, sampling_rate=int(self.sampling_rate))
-            r_peaks = np.array(info["ECG_R_Peaks"])
-        except ImportError:
-            self.logger.debug("neurokit2 not available, using Pan-Tompkins")
-            r_peaks = self._pan_tompkins(ecg)
+        _, info = nk.ecg_peaks(ecg, sampling_rate=int(self.sampling_rate))
+        r_peaks = np.array(info["ECG_R_Peaks"])
 
         n_peaks = len(r_peaks)
         expected_min = int(0.5 * duration_sec)
@@ -74,54 +70,6 @@ class ECGProcessor(LoggerMixin):
             )
 
         return r_peaks
-
-    def _pan_tompkins(self, ecg: np.ndarray) -> np.ndarray:
-        diff_ecg = np.diff(ecg)
-        squared = diff_ecg**2
-
-        window_size = max(1, int(0.150 * self.sampling_rate))
-        integrated = np.convolve(
-            squared, np.ones(window_size) / window_size, mode="same"
-        )
-
-        init_samples = int(2 * self.sampling_rate)
-        threshold = 0.5 * np.max(integrated[:init_samples])
-
-        min_rr = max(1, int(0.2 * self.sampling_rate))
-
-        r_peaks = []
-        search_start = 0
-
-        while search_start < len(integrated) - min_rr:
-            search_window = integrated[
-                search_start : search_start + int(self.sampling_rate)
-            ]
-
-            if len(search_window) == 0:
-                break
-
-            peaks, _ = signal.find_peaks(
-                search_window, height=threshold, distance=min_rr
-            )
-
-            if len(peaks) > 0:
-                peak_idx = search_start + peaks[0]
-
-                refine_window = max(1, int(0.05 * self.sampling_rate))
-                start = max(0, peak_idx - refine_window)
-                end = min(len(ecg), peak_idx + refine_window)
-
-                refined_peak = start + np.argmax(ecg[start:end])
-                r_peaks.append(refined_peak)
-
-                threshold = 0.5 * (threshold + 0.25 * integrated[peak_idx])
-
-                search_start = refined_peak + min_rr
-            else:
-                threshold *= 0.8
-                search_start += max(1, int(0.5 * self.sampling_rate))
-
-        return np.array(r_peaks, dtype=int)
 
     def extract_rr_intervals(self, r_peaks: np.ndarray, unit: str = "ms") -> np.ndarray:
         if unit not in ("ms", "s", "samples"):
