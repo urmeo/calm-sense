@@ -3,12 +3,15 @@ from typing import Dict, Optional
 import numpy as np
 from scipy import signal as scipy_signal
 
+from ..config import FEATURE_PARAMS, FS
 from ..logging_config import LoggerMixin
 from ..preprocessing.filters import _positive_number
 
 
 class AccelerometerFeatureExtractor(LoggerMixin):
-    def __init__(self, sampling_rate: float = 32.0):
+    MOVEMENT_BAND_HZ = (0.1, 10.0)
+
+    def __init__(self, sampling_rate: float = FS.WRIST_ACC):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
     def _validate_signal(self, signal: np.ndarray) -> Optional[np.ndarray]:
@@ -71,7 +74,7 @@ class AccelerometerFeatureExtractor(LoggerMixin):
             if (
                 len(magnitude) >= 64
                 and np.isfinite(original).all()
-                and np.std(magnitude) > 1e-10
+                and np.std(magnitude) > FEATURE_PARAMS.EPSILON
             ):
                 nperseg = int(min(len(magnitude), max(256, self.sampling_rate * 4)))
                 freqs, psd = scipy_signal.welch(
@@ -79,7 +82,8 @@ class AccelerometerFeatureExtractor(LoggerMixin):
                     fs=self.sampling_rate,
                     nperseg=nperseg,
                 )
-                mask = (freqs >= 0.1) & (freqs <= 10.0)
+                low, high = self.MOVEMENT_BAND_HZ
+                mask = (freqs >= low) & (freqs <= high)
                 if np.any(mask):
                     mov_freqs = freqs[mask]
                     mov_psd = psd[mask]

@@ -1,4 +1,7 @@
-"""Native units; EDA/TEMP slopes per second."""
+"""Wrist features shared by WESAD and Non-EEG, in each dataset's native units.
+
+EDA and temperature slopes are per second.
+"""
 
 from pathlib import Path
 from typing import Any, cast, Dict, List, Optional, Union

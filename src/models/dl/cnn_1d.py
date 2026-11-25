@@ -61,6 +61,8 @@ class _Net(nn.Module):
 
 
 class CNN1DClassifier:
+    MIN_TIMESTEPS = 61
+
     def __init__(
         self,
         in_channels: int = 5,
@@ -107,9 +109,14 @@ class CNN1DClassifier:
         self, X: np.ndarray, *, allow_empty: bool = False
     ) -> np.ndarray:
         X = np.asarray(X, dtype=np.float32)
-        if X.ndim != 3 or X.shape[1] != self.in_channels or X.shape[2] < 61:
+        if (
+            X.ndim != 3
+            or X.shape[1] != self.in_channels
+            or X.shape[2] < self.MIN_TIMESTEPS
+        ):
             raise ValueError(
-                "CNN windows require shape (samples, in_channels, at least 61 timesteps)"
+                "CNN windows require shape (samples, in_channels, "
+                f"at least {self.MIN_TIMESTEPS} timesteps)"
             )
         if (not len(X) and not allow_empty) or not np.isfinite(X).all():
             raise ValueError("CNN windows must be nonempty and finite")
@@ -148,7 +155,7 @@ class CNN1DClassifier:
             for subject in range(len(subjects))
         ]
         order = np.random.RandomState(self.random_state).permutation(len(subjects))
-        # Class coverage
+        # Fallback: the fewest training subjects whose labels cover every class.
         class_coverage: dict[int, tuple[int, ...]] = {0: ()}
         all_classes_mask = (1 << len(classes)) - 1
         for subject in order:
@@ -175,7 +182,10 @@ class CNN1DClassifier:
         return indices[training], indices[~training]
 
     def fit(self, X: np.ndarray, y: np.ndarray, groups=None) -> "CNN1DClassifier":
-        """Grouped validation subjects stay disjoint."""
+        """Fit with early stopping on a validation split.
+
+        With ``groups``, validation subjects are held out of training entirely.
+        """
         self.model = None
         self.classes_ = None
         self._mean = self._std = None

@@ -11,7 +11,6 @@ from src.utils import atomic_write_text
 
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
-RESULTS = RESULTS_DIR
 
 
 def _format_metric(value: float) -> str:
@@ -30,7 +29,7 @@ def _replace(text: str, name: str, body: str) -> str:
 
 def _calibration_table() -> str:
     calibration = normalize_binary_calibration(
-        json.loads((RESULTS / "calibration.json").read_text())
+        json.loads((RESULTS_DIR / "calibration.json").read_text())
     )
     head = "| Evaluation | ECE | MCE | Brier |\n| --- | :-: | :-: | :-: |"
     rows = [
@@ -50,7 +49,7 @@ def _calibration_table() -> str:
 
 
 def _personalization_table() -> str:
-    personalization = json.loads((RESULTS / "personalization.json").read_text())
+    personalization = json.loads((RESULTS_DIR / "personalization.json").read_text())
     if (
         personalization.get("brier_definition", BINARY_BRIER_DEFINITION)
         != BINARY_BRIER_DEFINITION
@@ -76,8 +75,8 @@ def _personalization_table() -> str:
 
 def main() -> None:
     if (
-        not (RESULTS / "calibration.json").exists()
-        or not (RESULTS / "personalization.json").exists()
+        not (RESULTS_DIR / "calibration.json").exists()
+        or not (RESULTS_DIR / "personalization.json").exists()
     ):
         sys.exit(
             "Missing results: run scripts/calibration.py and scripts/personalize.py first."
@@ -86,7 +85,7 @@ def main() -> None:
     text = _replace(text, "calibration", _calibration_table())
     text = _replace(text, "personalization", _personalization_table())
     atomic_write_text(README, text)
-    print(f"README calibration and personalization tables updated from {RESULTS}.")
+    print(f"README calibration and personalization tables updated from {RESULTS_DIR}.")
 
 
 if __name__ == "__main__":

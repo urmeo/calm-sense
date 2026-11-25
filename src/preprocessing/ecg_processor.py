@@ -12,6 +12,9 @@ from .filters import _positive_integer, _positive_number
 class ECGProcessor(LoggerMixin):
     """Band-pass ECG, detect R-peaks with NeuroKit2, and clean RR intervals."""
 
+    MIN_BEATS_PER_SEC = 0.5
+    MAX_BEATS_PER_SEC = 3.5
+
     def __init__(self, sampling_rate: float = FS.CHEST):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
@@ -55,8 +58,8 @@ class ECGProcessor(LoggerMixin):
         r_peaks = np.array(info["ECG_R_Peaks"])
 
         n_peaks = len(r_peaks)
-        expected_min = int(0.5 * duration_sec)
-        expected_max = int(3.5 * duration_sec)
+        expected_min = int(self.MIN_BEATS_PER_SEC * duration_sec)
+        expected_max = int(self.MAX_BEATS_PER_SEC * duration_sec)
 
         if n_peaks < expected_min:
             self.logger.warning(
