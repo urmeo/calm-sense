@@ -1,4 +1,7 @@
-"""WESAD requires its source research agreement."""
+"""Download and verify WESAD and PhysioNet Non-EEG.
+
+WESAD is distributed under its source research agreement.
+"""
 
 import argparse
 import re
@@ -21,7 +24,6 @@ NONEEG_URL = (
 NONEEG_DIR = EXTERNAL_DATA_DIR / "noneeg"
 WESAD_URL = "https://uni-siegen.sciebo.de/s/HGdUkoNlW1Ub0Gx/download"
 MAX_UNCOMPRESSED = 10 * 1024**3
-# Archive cap
 WESAD_MAX_UNCOMPRESSED = 20 * 1024**3
 DOWNLOAD_TIMEOUT = 30
 NONEEG_FILES = tuple(

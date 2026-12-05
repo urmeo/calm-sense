@@ -1,6 +1,7 @@
-"""Save pooled LOSO ROC curves.
+"""Save pooled LOSO ROC curves with AUROC and AUPRC for each feature model.
 
-Youden-J selection and scoring share labels; operating points are exploratory.
+The Youden-J operating point is chosen and scored on the same pooled predictions,
+so it is exploratory.
 """
 
 import sys
@@ -14,12 +15,12 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 from scripts.calibration import _pooled_proba
 from scripts.analysis import load_feature_data
-from scripts.run_experiment import CLF_NAMES, build_pipeline, load_cached, prepare_task
-from src.calibration import brier_score
+from scripts.run_experiment import build_pipeline, load_cached, prepare_task
+from src.calibration import validate_predictions
 from src.config import RESULTS_DIR
+from src.models.ml.classifiers import FEATURE_MODELS, MODEL_NAMES
 from src.utils import write_json, analysis_provenance, benchmark_reference
 
-FEATURE_MODELS = ["lr", "rf", "xgb", "lgbm"]
 POINT_MODEL = "rf"
 
 
@@ -37,7 +38,7 @@ def loso_pos_proba(key, X, y, groups):
 def operating_point(y_true, p1):
     y_true = np.asarray(y_true)
     p1 = np.asarray(p1, dtype=float)
-    brier_score(y_true, p1)
+    validate_predictions(y_true, p1)
     if len(np.unique(y_true)) != 2:
         raise ValueError(
             "An ROC operating point requires both baseline and stress labels"
@@ -69,10 +70,10 @@ def run():
 
     out = {"task": "binary", "n_windows": int(len(y)), "models": []}
     for key in FEATURE_MODELS:
-        name = CLF_NAMES[key]
+        name = MODEL_NAMES[key]
         try:
             y_true, p1 = loso_pos_proba(key, X, y, groups)
-            brier_score(y_true, p1)
+            validate_predictions(y_true, p1)
             if len(np.unique(y_true)) != 2:
                 raise ValueError(
                     "AUROC and AUPRC require both baseline and stress labels"

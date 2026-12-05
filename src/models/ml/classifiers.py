@@ -1,4 +1,7 @@
-"""Fixed defaults; tuning runs are separate."""
+"""Feature-model registry: keys, display names, and fixed benchmark hyperparameters.
+
+scripts/tuning.py searches alternatives without changing these defaults.
+"""
 
 from importlib import import_module
 from typing import Any, Dict
@@ -53,6 +56,14 @@ _CLASSIFIERS = {
     "rf": ("sklearn.ensemble", "RandomForestClassifier"),
     "xgb": ("xgboost", "XGBClassifier"),
     "lgbm": ("lightgbm", "LGBMClassifier"),
+}
+FEATURE_MODELS = tuple(_CLASSIFIERS)
+MODEL_NAMES = {
+    "lr": "Logistic Regression",
+    "rf": "Random Forest",
+    "xgb": "XGBoost",
+    "lgbm": "LightGBM",
+    "cnn": "1D-CNN",
 }
 _ALIASES = {
     "logistic": "lr",

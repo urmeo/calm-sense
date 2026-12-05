@@ -127,7 +127,7 @@ class BenchmarkOutputTests(fixtures.PatchedTestCase):
             self.patch(name, directory)
         self.patch("load_cached", return_value=(self.frame, self.raw))
         self.patch("set_seed")
-        self.patch("CLASSIFIERS", ["rf"])
+        self.patch("FEATURE_MODELS", ["rf"])
         self.patch("build_pipeline", side_effect=lambda key: FixtureEstimator())
         self.evaluate = self.patch("loso_evaluate", side_effect=self.evaluate_features)
         self.patch("kfold_accuracy", return_value=0.75)
@@ -669,7 +669,7 @@ class DashboardDataTests(fixtures.TemporaryWorkspaceTestCase):
             if name == "personalization.json":
                 data["uncalibrated"]["ece"] = True
             (self.tmp_path / name).write_text(json.dumps(data))
-        self.patch_object(update_readme_tables, "RESULTS", self.tmp_path)
+        self.patch_object(update_readme_tables, "RESULTS_DIR", self.tmp_path)
         self.patch_object(update_readme_tables, "README", readme)
         with self.assertRaisesRegex(ValueError, "finite numeric values"):
             update_readme_tables.main()
@@ -679,7 +679,7 @@ class DashboardDataTests(fixtures.TemporaryWorkspaceTestCase):
         (self.tmp_path / "personalization.json").write_text(
             json.dumps({"brier_definition": "unknown_scale"}), encoding="utf-8"
         )
-        self.patch_object(update_readme_tables, "RESULTS", self.tmp_path)
+        self.patch_object(update_readme_tables, "RESULTS_DIR", self.tmp_path)
         with self.assertRaisesRegex(ValueError, "positive-class MSE"):
             update_readme_tables._personalization_table()
 

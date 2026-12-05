@@ -6,3 +6,5 @@ export const dashboardRoutes = [
   { path: '/calibration', label: 'Calibration' },
   { path: '/about', label: 'About' },
 ] as const;
+
+export type DashboardRoute = (typeof dashboardRoutes)[number];

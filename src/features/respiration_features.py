@@ -2,13 +2,15 @@ from typing import Dict, Optional
 
 import numpy as np
 
-from ..config import FEATURE_PARAMS
+from ..config import FEATURE_PARAMS, FS
 from ..logging_config import LoggerMixin
 from ..preprocessing.filters import _positive_number
 
 
 class RespirationFeatureExtractor(LoggerMixin):
-    def __init__(self, sampling_rate: float = 700.0):
+    BREATHING_BAND_HZ = (0.1, 0.5)
+
+    def __init__(self, sampling_rate: float = FS.CHEST):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
     def _validate_signal(self, signal: np.ndarray) -> Optional[np.ndarray]:
@@ -109,7 +111,8 @@ class RespirationFeatureExtractor(LoggerMixin):
 
         freqs, psd = scipy_signal.welch(resp, fs=self.sampling_rate, nperseg=nperseg)
 
-        mask = (freqs >= 0.1) & (freqs <= 0.5)
+        low, high = self.BREATHING_BAND_HZ
+        mask = (freqs >= low) & (freqs <= high)
         if not np.any(mask):
             return np.nan
 

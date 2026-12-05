@@ -1,4 +1,3 @@
-import React from 'react';
 import Chart, { type ChartOption } from '../components/Chart';
 import { barChartOption } from '../lib/charts';
 import { Gauge, Target, AlertTriangle, TrendingDown } from 'lucide-react';
@@ -7,6 +6,7 @@ import Panel from '../components/Panel';
 import SummaryCard from '../components/SummaryCard';
 import PageHeading from '../components/PageHeading';
 import ResultsTable from '../components/ResultsTable';
+import { MODEL_NAMES } from '../lib/benchmarks';
 
 const fmt = (v: number) => v.toFixed(3);
 const signed = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(3)}`;
@@ -30,11 +30,10 @@ const calibrationAxes: ChartOption = {
   legend: { type: 'scroll', top: 5, textStyle: { fontSize: 10 } },
 };
 
-const CalibrationPanel: React.FC = () => {
+export default function CalibrationPanel() {
   const cal = results.calibration;
   if (!cal) return <p role="status" className="text-gray-600 dark:text-gray-300">Calibration results are unavailable for this benchmark.</p>;
-  const names: Record<string, string> = { lr: 'Logistic Regression', rf: 'Random Forest', xgb: 'XGBoost', lgbm: 'LightGBM' };
-  const model = cal.model ? names[cal.model] ?? cal.model : 'Unrecorded model';
+  const model = cal.model ? MODEL_NAMES[cal.model] ?? cal.model : 'Unrecorded model';
 
   const { loso, loso_matched, within_subject, recalibrated_isotonic, recalibrated_sigmoid, decision_curve: decisionCurve } = cal;
 
@@ -151,6 +150,4 @@ const CalibrationPanel: React.FC = () => {
       </Panel>
     </div>
   );
-};
-
-export default CalibrationPanel;
+}

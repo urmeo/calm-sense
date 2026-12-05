@@ -7,23 +7,19 @@ import pandas as pd
 
 from .cache import cache_fingerprint, extraction_context
 from .config import (
+    FEATURE_PARAMS,
     FILTER_PARAMS,
     FS,
     PROCESSED_DATA_DIR,
     VALID_SUBJECTS,
     WESAD_DIR,
 )
-from .data.loader import WESADLoader
-from .dataset import (
-    CONDITION_LABELS,
-    FEATURE_METADATA,
-    _cache_matches,
-    _validate_feature_columns,
-    window_label,
-)
+from .data.loader import CONDITION_LABELS, WESADLoader, window_label
+from .dataset import FEATURE_METADATA, _cache_matches, _validate_feature_columns
 from .features.feature_pipeline import FeatureExtractionPipeline
 from .logging_config import LoggerMixin
 from .preprocessing.ecg_processor import ECGProcessor
+from .preprocessing.bvp import detect_bvp_peaks
 from .preprocessing.eda_processor import EDAProcessor
 from .preprocessing.filters import _window_parameters
 
@@ -33,9 +29,9 @@ class WristDataset(LoggerMixin):
 
     def __init__(
         self,
-        window_sec: float = 60.0,
-        overlap: float = 0.5,
-        purity: float = 0.9,
+        window_sec: float = FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        overlap: float = FEATURE_PARAMS.WINDOW_OVERLAP,
+        purity: float = FEATURE_PARAMS.LABEL_PURITY,
         data_path: Optional[Union[str, Path]] = None,
     ):
         _window_parameters(window_sec, overlap, purity, FS.WRIST_EDA)
@@ -53,13 +49,6 @@ class WristDataset(LoggerMixin):
     def _window_label(self, labels: np.ndarray) -> Optional[int]:
         return window_label(labels, self.purity)
 
-    def _bvp_peaks(self, bvp: np.ndarray) -> np.ndarray:
-        import neurokit2 as nk
-
-        clean = nk.ppg_clean(bvp, sampling_rate=int(FS.WRIST_BVP))
-        info = nk.ppg_findpeaks(clean, sampling_rate=int(FS.WRIST_BVP))
-        return np.asarray(info["PPG_Peaks"])
-
     def _process_subject(self, subject_id: str) -> Tuple[List[dict], List[int]]:
         data = self.loader.load_subject(subject_id)
         wrist = data["wrist"]
@@ -71,7 +60,7 @@ class WristDataset(LoggerMixin):
         acc = np.asarray(wrist["ACC"], dtype=float)
         acc_mag = np.sqrt(np.sum(acc**2, axis=1))
 
-        peaks = self._bvp_peaks(bvp)
+        peaks = detect_bvp_peaks(bvp)
         eda_filt = self.eda.lowpass_filter(eda, cutoff=FILTER_PARAMS.WRIST_EDA_LOWPASS)
         tonic, phasic = self.eda.decompose_eda(eda_filt)
         _, scr_features = self.eda.detect_scr_peaks(phasic)
@@ -185,9 +174,9 @@ def load_wrist(data_path: Optional[Union[str, Path]] = None) -> Optional[pd.Data
         return None
     frame = pd.read_parquet(path)
     parameters = {
-        "window_sec": 60.0,
-        "overlap": 0.5,
-        "purity": 0.9,
+        "window_sec": FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        "overlap": FEATURE_PARAMS.WINDOW_OVERLAP,
+        "purity": FEATURE_PARAMS.LABEL_PURITY,
         "eda_sampling_rate": FS.WRIST_EDA,
         "eda_lowpass_hz": FILTER_PARAMS.WRIST_EDA_LOWPASS,
         "eda_filter_order": FILTER_PARAMS.EDA_FILTER_ORDER,

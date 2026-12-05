@@ -21,6 +21,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import PercentFormatter
 
 from src.artifacts import publish_files
+from src.models.ml.classifiers import MODEL_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
 BLUE = "#2563eb"
@@ -137,12 +138,7 @@ def plot_models(metrics):
 def plot_calibration(data):
     fig, (reliability, decision) = plt.subplots(1, 2, figsize=(12, 6.8))
     model = data.get("model")
-    model_name = {
-        "lr": "Logistic Regression",
-        "rf": "Random Forest",
-        "xgb": "XGBoost",
-        "lgbm": "LightGBM",
-    }.get(model, model or "Model not recorded")
+    model_name = MODEL_NAMES.get(model, model or "Model not recorded")
     _header(
         fig,
         "Calibration and decision curves",

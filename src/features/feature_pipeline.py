@@ -20,16 +20,16 @@ FEATURE_SCHEMA_VERSION = 2
 class FeatureExtractionPipeline(LoggerMixin):
     """Extract a fixed feature schema from preprocessed sensor windows."""
 
-    _GROUPS = {
-        "hrv_time": ("HRV_", "HRV Time-Domain"),
-        "hrv_frequency": ("HRV_", "HRV Frequency-Domain"),
-        "hrv_nonlinear": ("HRV_", "HRV Nonlinear"),
-        "eda": ("EDA_", "EDA"),
-        "temperature": ("TEMP_", "Temperature"),
-        "respiration": ("RESP_", "Respiration"),
-        "accelerometer": ("ACC_", "Accelerometer"),
+    _PREFIXES = {
+        "hrv_time": "HRV_",
+        "hrv_frequency": "HRV_",
+        "hrv_nonlinear": "HRV_",
+        "eda": "EDA_",
+        "temperature": "TEMP_",
+        "respiration": "RESP_",
+        "accelerometer": "ACC_",
     }
-    DEFAULT_CONFIG = dict.fromkeys(_GROUPS, True)
+    DEFAULT_CONFIG = dict.fromkeys(_PREFIXES, True)
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class FeatureExtractionPipeline(LoggerMixin):
 
     def extract_window_features(self, window_data: Dict[str, Any]) -> Dict[str, float]:
         features: Dict[str, float] = {}
-        for group, (prefix, _) in self._GROUPS.items():
+        for group, prefix in self._PREFIXES.items():
             if not self.feature_config.get(group, True):
                 continue
             result = self._extract_group_features(group, window_data)
@@ -171,12 +171,9 @@ class FeatureExtractionPipeline(LoggerMixin):
     def get_feature_names(self) -> List[str]:
         return list(self.get_feature_descriptions())
 
-    def get_feature_count(self) -> int:
-        return len(self.get_feature_names())
-
     def get_feature_descriptions(self) -> Dict[str, str]:
         descriptions = {}
-        for group, (prefix, _) in self._GROUPS.items():
+        for group, prefix in self._PREFIXES.items():
             if not self.feature_config.get(group, True):
                 continue
             for name, description in (
@@ -185,14 +182,3 @@ class FeatureExtractionPipeline(LoggerMixin):
                 full_name = name if name.startswith(prefix) else prefix + name
                 descriptions[full_name] = description
         return descriptions
-
-    def get_feature_groups(self) -> Dict[str, List[str]]:
-        enabled = set(self.get_feature_names())
-        groups = {}
-        for group, (prefix, label) in self._GROUPS.items():
-            names = [
-                name if name.startswith(prefix) else prefix + name
-                for name in self.extractors[group].get_feature_descriptions()
-            ]
-            groups[label] = [name for name in names if name in enabled]
-        return groups

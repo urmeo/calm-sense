@@ -7,9 +7,14 @@ from typing import Any, Callable, Generator, Union, cast
 
 from .artifacts import publish_files
 
+BENCHMARK_PROTOCOL_VERSION = 2
+
 
 def set_seed(seed: int = 42, deterministic: bool = True) -> None:
-    """PYTHONHASHSEED affects child processes."""
+    """Seed Python, NumPy, and PyTorch when installed.
+
+    PYTHONHASHSEED is exported for child processes; it cannot reseed this one.
+    """
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
 
@@ -46,7 +51,7 @@ def timer(name: str = "Operation") -> Generator[None, None, None]:
 
 
 def atomic_write_text(path: Union[str, Path], text: str) -> None:
-    """Replace complete text; preserve permissions."""
+    """Atomically replace ``path`` with ``text``, keeping its existing permissions."""
     from stat import S_IMODE
     from tempfile import TemporaryDirectory
 
@@ -61,7 +66,7 @@ def atomic_write_text(path: Union[str, Path], text: str) -> None:
 
 
 def write_json(path: Union[str, Path], value) -> None:
-    """Reject nonfinite JSON before replacement."""
+    """Atomically write indented JSON, raising on NaN or infinity."""
     import json
 
     atomic_write_text(path, json.dumps(value, indent=2, allow_nan=False))
@@ -156,7 +161,10 @@ def benchmark_reference(
         return None
     payload = path.read_bytes()
     metrics = json.loads(payload)
-    if not isinstance(metrics, dict) or metrics.get("benchmark_protocol_version") != 2:
+    if (
+        not isinstance(metrics, dict)
+        or metrics.get("benchmark_protocol_version") != BENCHMARK_PROTOCOL_VERSION
+    ):
         return None
     context, inputs = metrics.get("provenance", {}), metrics.get("inputs", {})
     if not isinstance(context, dict) or not isinstance(inputs, dict):
@@ -220,14 +228,20 @@ def benchmark_reference(
     return hashlib.sha256(payload).hexdigest()
 
 
+def verify_benchmark_unchanged(results_dir: Union[str, Path], benchmark_sha256) -> None:
+    if benchmark_sha256 is None:
+        return
+    path = Path(results_dir) / "metrics.json"
+    if not path.exists() or sha256_file(path) != benchmark_sha256:
+        raise ValueError("Primary benchmark changed during the analysis")
+    if benchmark_reference(results_dir, shared_cache=False) != benchmark_sha256:
+        raise ValueError("Primary benchmark context changed during the analysis")
+
+
 def analysis_provenance(results_dir: Union[str, Path], benchmark_sha256) -> dict:
     context = provenance()
     if benchmark_sha256 is not None:
-        path = Path(results_dir) / "metrics.json"
-        if not path.exists() or sha256_file(path) != benchmark_sha256:
-            raise ValueError("Primary benchmark changed during the analysis")
-        if benchmark_reference(results_dir, shared_cache=False) != benchmark_sha256:
-            raise ValueError("Primary benchmark context changed during the analysis")
+        verify_benchmark_unchanged(results_dir, benchmark_sha256)
         context["primary_benchmark_sha256"] = benchmark_sha256
         context["source_file_sha256"] = pipeline_source_sha256()
     return context
@@ -252,7 +266,7 @@ def save_verified_joblib(bundle, path: Union[str, Path]) -> None:
 
 
 def load_verified_joblib(path: Union[str, Path]):
-    """Hash-check trusted bundles before deserialization."""
+    """Load a trusted joblib bundle only after its ``.sha256`` sidecar matches."""
     import hashlib
     import io
     import re
@@ -274,7 +288,11 @@ def load_verified_joblib(path: Union[str, Path]):
 
 
 def paired_effect_size(a, b) -> dict:
-    """Paired effects; constant nonzero differences are undefined."""
+    """Return paired Cohen's d and Hedges' g for ``a - b``.
+
+    Identical pairs give zero; constant nonzero differences have no defined effect
+    size and give ``None``.
+    """
     from math import exp, lgamma, log
 
     import numpy as np

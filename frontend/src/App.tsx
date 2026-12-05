@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { BrowserRouter as Router, Link, Routes, Route, useLocation } from 'react-router-dom';
 
 import Dashboard from './pages/Dashboard';
@@ -28,7 +28,7 @@ const hasCalibration = Boolean(results.calibration);
 const availableRoutes = dashboardRoutes.filter(({ path }) => hasCalibration || path !== '/calibration');
 const ancillaryNotice = ancillaryBenchmarkNotice(results);
 
-function PageContent({ children }: { children: React.ReactNode }) {
+function PageContent({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const content = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
@@ -43,7 +43,7 @@ function PageContent({ children }: { children: React.ReactNode }) {
   return <main ref={content} tabIndex={-1} className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>;
 }
 
-const App: React.FC = () => {
+export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(readDarkMode);
 
@@ -60,7 +60,7 @@ const App: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="flex h-screen overflow-hidden">
           <Sidebar
-            hasCalibration={hasCalibration}
+            routes={availableRoutes}
             isOpen={sidebarOpen}
             onClose={closeSidebar}
             darkMode={darkMode}
@@ -103,6 +103,4 @@ const App: React.FC = () => {
       </div>
     </Router>
   );
-};
-
-export default App;
+}

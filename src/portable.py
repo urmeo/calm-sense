@@ -1,4 +1,7 @@
-"""Native units; EDA/TEMP slopes per second."""
+"""Wrist features shared by WESAD and Non-EEG, in each dataset's native units.
+
+EDA and temperature slopes are per second.
+"""
 
 from pathlib import Path
 from typing import Any, cast, Dict, List, Optional, Union
@@ -6,13 +9,11 @@ from typing import Any, cast, Dict, List, Optional, Union
 import numpy as np
 import pandas as pd
 
-from .config import FS
-from .data.loader import WESADLoader
+from .config import FEATURE_PARAMS, FS
+from .data.loader import WESADLoader, window_label
+from .preprocessing.bvp import detect_bvp_peaks
 from .preprocessing.filters import _positive_number
 
-WINDOW_SEC = 60.0
-OVERLAP = 0.5
-PURITY = 0.9
 PORTABLE_SCHEMA_VERSION = 3
 PORTABLE_SIGNAL_UNITS = {
     "wesad": {"EDA": "uS", "TEMP": "degC", "ACC": "1/64 g", "HR": "bpm"},
@@ -65,28 +66,15 @@ def portable_features(
     return feats
 
 
-def _window_label(labels: np.ndarray, keep: set) -> Optional[int]:
-    if not len(labels):
-        return None
-    values, counts = np.unique(labels, return_counts=True)
-    dominant = values[counts.argmax()]
-    if dominant not in keep:
-        return None
-    if counts.max() / counts.sum() < PURITY:
-        return None
-    return int(dominant)
-
-
 def wesad_portable(
     subjects: Optional[List[str]] = None, data_path: Optional[Union[str, Path]] = None
 ) -> pd.DataFrame:
-    import neurokit2 as nk
-
     loader = WESADLoader(data_path=data_path)
     subjects = loader.subjects if subjects is None else subjects
     if not subjects or len(set(subjects)) != len(subjects):
         raise ValueError("subjects must be a nonempty list without duplicates")
-    step = WINDOW_SEC * (1 - OVERLAP)
+    window_sec = FEATURE_PARAMS.WINDOW_SIZE_SEC
+    step = window_sec * (1 - FEATURE_PARAMS.WINDOW_OVERLAP)
     rows = []
 
     for subject_id in subjects:
@@ -100,22 +88,18 @@ def wesad_portable(
             np.sum(np.asarray(wrist["ACC"], dtype=float) ** 2, axis=1)
         )
 
-        peaks = np.asarray(
-            nk.ppg_findpeaks(
-                nk.ppg_clean(bvp, sampling_rate=cast(Any, FS.WRIST_BVP)),
-                sampling_rate=cast(Any, FS.WRIST_BVP),
-            )["PPG_Peaks"]
-        )
+        peaks = detect_bvp_peaks(bvp)
         beat_hr = 60.0 / (np.diff(peaks) / FS.WRIST_BVP)
         beat_times = peaks[1:] / FS.WRIST_BVP
 
         duration = len(labels) / FS.CHEST
         window_start = 0.0
-        while window_start + WINDOW_SEC <= duration:
-            window_end = window_start + WINDOW_SEC
-            lab = _window_label(
+        while window_start + window_sec <= duration:
+            window_end = window_start + window_sec
+            lab = window_label(
                 labels[int(window_start * FS.CHEST) : int(window_end * FS.CHEST)],
-                {1, 2},
+                FEATURE_PARAMS.LABEL_PURITY,
+                eligible={1, 2},
             )
             if lab is not None:
                 eda_start = int(window_start * FS.WRIST_EDA)

@@ -26,10 +26,10 @@ from src import synthetic
 from src.calibration import (
     brier_score,
     expected_calibration_error,
-    maximum_calibration_error,
     net_benefit,
     normalize_binary_calibration,
     reliability_curve,
+    summary,
     validate_bin_count,
 )
 from src.dataset import WindowedDataset
@@ -342,10 +342,8 @@ class CalibrationTests(fixtures.PatchedTestCase):
         rng = np.random.RandomState(1)
         y = rng.randint(0, 2, 300)
         proba = rng.rand(300)
-        self.assertGreaterEqual(
-            maximum_calibration_error(y, proba),
-            expected_calibration_error(y, proba) - 1e-09,
-        )
+        errors = summary(y, proba)
+        self.assertGreaterEqual(errors["mce"], errors["ece"] - 1e-09)
 
     def test_net_benefit_treat_none_baseline(self):
         y = np.array([1, 0, 1, 0])
@@ -1163,7 +1161,7 @@ class MethodologyTests(fixtures.TemporaryWorkspaceTestCase):
         self.patch_object(
             run_experiment, "build_pipeline", lambda key: InverseEstimator()
         )
-        self.patch_object(run_experiment, "CLASSIFIERS", ["rf"])
+        self.patch_object(run_experiment, "FEATURE_MODELS", ["rf"])
         self.patch_object(
             run_experiment, "TASKS", {"binary": run_experiment.TASKS["binary"]}
         )
@@ -1733,7 +1731,8 @@ class AnalysisPublicationTests(fixtures.TemporaryWorkspaceTestCase):
                 self.patch_object(
                     module, "benchmark_reference", lambda *args, **kwargs: None
                 )
-                self.patch_object(module, "analysis_provenance", lambda *args: {})
+                if module is not ablation:
+                    self.patch_object(module, "analysis_provenance", lambda *args: {})
 
                 if module is cross_dataset:
                     frame = pd.DataFrame(
