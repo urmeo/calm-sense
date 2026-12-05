@@ -1,4 +1,4 @@
-from typing import cast, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from scipy import signal
@@ -10,6 +10,8 @@ from .filters import _positive_integer, _positive_number
 
 
 class EDAProcessor(LoggerMixin):
+    TONIC_CUTOFF_HZ = 0.05
+
     def __init__(self, sampling_rate: float = FS.WRIST_EDA):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
@@ -50,32 +52,15 @@ class EDAProcessor(LoggerMixin):
         median_kernel = _positive_integer(median_kernel, "median_kernel")
         return median_filter(eda, size=median_kernel)
 
-    def decompose_eda(
-        self, eda: np.ndarray, method: str = "highpass"
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Split EDA into tonic and phasic signals; cvxEDA failures use a median filter."""
-        if method not in {"highpass", "median", "cvxeda"}:
-            raise ValueError(
-                "EDA decomposition method must be 'highpass', 'median', or 'cvxeda'"
-            )
+    def decompose_eda(self, eda: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Split EDA into a 0.05 Hz low-pass tonic level and the phasic residual."""
         eda = np.asarray(eda, dtype=float).flatten()
         if not np.isfinite(eda).all():
             raise ValueError("EDA decomposition input must contain only finite samples")
         if len(eda) == 0:
             return eda.copy(), eda.copy()
 
-        if method == "cvxeda":
-            return self._decompose_cvxeda(eda)
-        if method == "median":
-            return self._decompose_median(eda)
-        return self._decompose_highpass(eda)
-
-    def _decompose_highpass(
-        self, eda: np.ndarray, cutoff: float = 0.05
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        nyq = 0.5 * self.sampling_rate
-        cutoff_norm = cutoff / nyq
-
+        cutoff_norm = self.TONIC_CUTOFF_HZ / (0.5 * self.sampling_rate)
         if cutoff_norm >= 1.0:
             self.logger.warning(
                 "Cutoff too high for Nyquist, returning original as tonic"
@@ -85,34 +70,6 @@ class EDAProcessor(LoggerMixin):
         sos = signal.butter(2, cutoff_norm, btype="low", output="sos")
         tonic = signal.sosfiltfilt(sos, eda)
         return tonic, eda - tonic
-
-    def _decompose_median(
-        self, eda: np.ndarray, window_sec: float = 4.0
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        window_samples = int(window_sec * self.sampling_rate)
-        if window_samples % 2 == 0:
-            window_samples += 1
-        window_samples = max(3, window_samples)
-
-        tonic = median_filter(eda, size=window_samples)
-        return tonic, eda - tonic
-
-    def _decompose_cvxeda(self, eda: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        try:
-            import neurokit2 as nk
-
-            decomposed = nk.eda_phasic(
-                eda, sampling_rate=int(self.sampling_rate), method="cvxeda"
-            )
-            tonic = cast(np.ndarray, decomposed["EDA_Tonic"].values)
-            phasic = cast(np.ndarray, decomposed["EDA_Phasic"].values)
-            return tonic, phasic
-        except ImportError:
-            self.logger.debug("neurokit2 not available, using median decomposition")
-            return self._decompose_median(eda)
-        except Exception as e:
-            self.logger.warning(f"cvxEDA failed: {e}, using median decomposition")
-            return self._decompose_median(eda)
 
     def detect_scr_peaks(
         self,

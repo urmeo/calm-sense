@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,7 +13,7 @@ import {
   Heart,
 } from 'lucide-react';
 import { containNavigationFocus } from '../../lib/navigation';
-import { dashboardRoutes } from '../../lib/routes';
+import type { DashboardRoute } from '../../lib/routes';
 
 const routeIcons = {
   '/': LayoutDashboard,
@@ -24,13 +24,13 @@ const routeIcons = {
   '/about': Info,
 };
 
-const Sidebar: React.FC<{
-  hasCalibration: boolean;
+export default function Sidebar({ routes, isOpen, onClose, darkMode, toggleDarkMode }: {
+  routes: readonly DashboardRoute[];
   isOpen: boolean;
   onClose: () => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
-}> = ({ hasCalibration, isOpen, onClose, darkMode, toggleDarkMode }) => {
+}) {
   const sidebar = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!isOpen) return;
@@ -50,7 +50,6 @@ const Sidebar: React.FC<{
     };
   }, [isOpen, onClose]);
 
-  const navItems = dashboardRoutes.filter(({ path }) => hasCalibration || path !== '/calibration');
   const { pathname } = useLocation();
   const currentPath = pathname.replace(/\/+$/, '') || '/';
   const ThemeIcon = darkMode ? Sun : Moon;
@@ -93,7 +92,7 @@ const Sidebar: React.FC<{
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 overflow-y-auto p-4 space-y-2">
-          {navItems.map((item) => {
+          {routes.map((item) => {
             const isActive = currentPath === item.path;
             const Icon = routeIcons[item.path];
 
@@ -134,6 +133,4 @@ const Sidebar: React.FC<{
       </aside>
     </>
   );
-};
-
-export default Sidebar;
+}

@@ -22,6 +22,13 @@ export function ancillaryBenchmarkNotice(metadata: BenchmarkMetadata): string | 
     : null;
 }
 
+export const MODEL_NAMES: Readonly<Record<string, string>> = {
+  lr: 'Logistic Regression',
+  rf: 'Random Forest',
+  xgb: 'XGBoost',
+  lgbm: 'LightGBM',
+};
+
 export function formatPercent(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value)
     ? `${(value * 100).toFixed(1)}%` : 'Unavailable';

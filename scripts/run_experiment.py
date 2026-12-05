@@ -37,8 +37,9 @@ from src.config import (
 )
 from src.dataset import WindowedDataset, load_cached
 from src.features.feature_pipeline import FEATURE_SCHEMA_VERSION
-from src.models.ml.classifiers import get_classifier
+from src.models.ml.classifiers import FEATURE_MODELS, MODEL_NAMES, get_classifier
 from src.utils import (
+    BENCHMARK_PROTOCOL_VERSION,
     atomic_write_text,
     feature_frame_sha256,
     pipeline_source_sha256,
@@ -52,16 +53,6 @@ from src.utils import (
 TASKS = {
     "binary": {"keep": [1, 2], "names": ["baseline", "stress"]},
     "multiclass": {"keep": [1, 2, 3], "names": ["baseline", "stress", "amusement"]},
-}
-
-CLASSIFIERS = ["lr", "rf", "xgb", "lgbm"]
-BENCHMARK_PROTOCOL_VERSION = 2
-CLF_NAMES = {
-    "lr": "Logistic Regression",
-    "rf": "Random Forest",
-    "xgb": "XGBoost",
-    "lgbm": "LightGBM",
-    "cnn": "1D-CNN",
 }
 
 
@@ -138,7 +129,7 @@ def cnn_loso(x_raw, y, groups):
 
 
 def nonoverlap_mask(groups):
-    """Alternating windows remove direct overlap at the default 50%."""
+    """Keep every other window per subject so 50%-overlap windows share no samples."""
     keep = np.zeros(len(groups), dtype=bool)
     for g in np.unique(groups):
         idx = np.where(groups == g)[0]
@@ -360,7 +351,7 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
         )
         rows, results = [], {}
 
-        model_keys = [*CLASSIFIERS, *([] if args.no_cnn else ["cnn"])]
+        model_keys = [*FEATURE_MODELS, *([] if args.no_cnn else ["cnn"])]
         for key in model_keys:
             res = (
                 cnn_loso(x_raw_task, y, groups)
@@ -370,7 +361,7 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
             results[key] = res
             rows.append(
                 {
-                    "model": CLF_NAMES[key],
+                    "model": MODEL_NAMES[key],
                     **{
                         metric: res[metric]
                         for metric in (
@@ -383,13 +374,13 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
                 }
             )
             print(
-                f"  {CLF_NAMES[key]:20s} acc={res['accuracy_mean']:.3f} f1={res['f1_macro_mean']:.3f}"
+                f"  {MODEL_NAMES[key]:20s} acc={res['accuracy_mean']:.3f} f1={res['f1_macro_mean']:.3f}"
             )
 
         best_key, best_result = max(
             results.items(), key=lambda item: item[1]["accuracy_mean"]
         )
-        best_name = CLF_NAMES[best_key]
+        best_name = MODEL_NAMES[best_key]
 
         plot_model_comparison(rows, figures_dir / f"{task}_model_comparison.png")
         plot_confusion(
@@ -403,7 +394,7 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
         )
         plot_embedding(X, y, cfg["names"], figures_dir / f"{task}_pca.png")
 
-        if best_key in CLASSIFIERS:
+        if best_key in FEATURE_MODELS:
             m = nonoverlap_mask(groups)
             gap_factory = lambda k=best_key: build_pipeline(k)
             loso_matched = loso_evaluate(gap_factory, X[m], y[m], groups[m])[
@@ -445,7 +436,7 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
         }
 
         if task == "binary":
-            top_clf = max(CLASSIFIERS, key=lambda key: results[key]["accuracy_mean"])
+            top_clf = max(FEATURE_MODELS, key=lambda key: results[key]["accuracy_mean"])
             importance = shap_analysis(X, y, feature_cols, figures_dir)
             shap_path = results_dir / "shap_top_features.csv"
             atomic_write_text(shap_path, importance.to_csv(index=False))
@@ -461,23 +452,23 @@ def _run_benchmark(args, results_dir, figures_dir, models_dir):
             save_verified_joblib(
                 {
                     "pipeline": final,
-                    "model_name": CLF_NAMES[top_clf],
+                    "model_name": MODEL_NAMES[top_clf],
                     "features": feature_cols,
                     "classes": cfg["names"],
                     "feature_schema_version": FEATURE_SCHEMA_VERSION,
                 },
                 model_path,
             )
-            summary[task]["inference_model"] = CLF_NAMES[top_clf]
+            summary[task]["inference_model"] = MODEL_NAMES[top_clf]
             summary["artifacts"] = {
                 "shap": shap_record,
                 "inference_model": {
-                    "model": CLF_NAMES[top_clf],
+                    "model": MODEL_NAMES[top_clf],
                     "path": model_path.name,
                     "sha256": sha256_file(model_path),
                 },
             }
-            print(f"  Saved inference model ({CLF_NAMES[top_clf]}) + SHAP.")
+            print(f"  Saved inference model ({MODEL_NAMES[top_clf]}) + SHAP.")
 
     if source_context["source_file_sha256"] != pipeline_source_sha256():
         raise ValueError("Pipeline source changed during the primary benchmark")

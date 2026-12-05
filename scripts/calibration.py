@@ -101,7 +101,7 @@ def _fit_calibrator(raw, y, method):
         raise ValueError(f"Unknown calibration method: {method}")
     raw = np.asarray(raw, dtype=float)
     y = np.asarray(y)
-    cal.brier_score(y, raw)
+    cal.validate_predictions(y, raw)
     if method == "isotonic":
         return IsotonicRegression(out_of_bounds="clip").fit(raw, y)
     if len(np.unique(y)) == 1:
@@ -160,7 +160,7 @@ def _global_calibrator(factory, Xtr, ytr, gtr, method):
 
 
 def loso_recalibrated_proba(factory, X, y, groups, method="isotonic"):
-    """Training-subject OOF probabilities fit calibrators."""
+    """Fit each fold's calibrator on training subjects' out-of-fold probabilities."""
     logo = LeaveOneGroupOut()
     yt, pp = [], []
     for train_idx, test_idx in logo.split(X, y, groups):

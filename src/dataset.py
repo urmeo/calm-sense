@@ -18,7 +18,7 @@ from .config import (
     VALID_SUBJECTS,
     WESAD_DIR,
 )
-from .data.loader import WESADLoader
+from .data.loader import CONDITION_LABELS, WESADLoader, window_label
 from .features.feature_pipeline import FEATURE_SCHEMA_VERSION, FeatureExtractionPipeline
 from .logging_config import get_logger, LoggerMixin
 from .preprocessing.ecg_processor import ECGProcessor
@@ -30,8 +30,8 @@ from .preprocessing.filters import (
 )
 from .utils import sha256_file
 
-CONDITION_LABELS = {1: "baseline", 2: "stress", 3: "amusement"}
 CNN_CHANNELS = ["ECG", "EDA", "Temp", "Resp", "ACC"]
+CNN_LENGTH = 1024
 FEATURE_METADATA = {
     "feature_schema_version": FEATURE_SCHEMA_VERSION,
     "rr_correction_version": RR_CORRECTION_VERSION,
@@ -76,28 +76,13 @@ def _validate_feature_columns(frame, *, device):
         )
 
 
-def window_label(labels: np.ndarray, purity: float) -> Optional[int]:
-    if not np.isfinite(purity) or not 0 < purity <= 1:
-        raise ValueError("purity must be finite and in (0, 1]")
-    labels = np.asarray(labels).flatten()
-    if not len(labels):
-        return None
-    values, counts = np.unique(labels, return_counts=True)
-    dominant = values[counts.argmax()]
-    if dominant not in CONDITION_LABELS:
-        return None
-    if counts.max() / counts.sum() < purity:
-        return None
-    return int(dominant)
-
-
 class WindowedDataset(LoggerMixin):
     def __init__(
         self,
         window_sec: float = FEATURE_PARAMS.WINDOW_SIZE_SEC,
         overlap: float = FEATURE_PARAMS.WINDOW_OVERLAP,
-        purity: float = 0.9,
-        cnn_length: int = 1024,
+        purity: float = FEATURE_PARAMS.LABEL_PURITY,
+        cnn_length: int = CNN_LENGTH,
         fs: float = FS.CHEST,
         data_path: Optional[Union[str, Path]] = None,
     ):
@@ -282,16 +267,18 @@ def load_cached(
     if not feat_path.exists() or not raw_path.exists():
         return None
     features_df = pd.read_parquet(feat_path)
+    fs, window_samples, step = _window_parameters(
+        FEATURE_PARAMS.WINDOW_SIZE_SEC,
+        FEATURE_PARAMS.WINDOW_OVERLAP,
+        FEATURE_PARAMS.LABEL_PURITY,
+        FS.CHEST,
+    )
     default_parameters = {
-        "fs": FS.CHEST,
-        "window_samples": int(FEATURE_PARAMS.WINDOW_SIZE_SEC * FS.CHEST),
-        "step": int(
-            FEATURE_PARAMS.WINDOW_SIZE_SEC
-            * FS.CHEST
-            * (1 - FEATURE_PARAMS.WINDOW_OVERLAP)
-        ),
-        "purity": 0.9,
-        "cnn_length": 1024,
+        "fs": fs,
+        "window_samples": window_samples,
+        "step": step,
+        "purity": FEATURE_PARAMS.LABEL_PURITY,
+        "cnn_length": CNN_LENGTH,
         "subjects": sorted(VALID_SUBJECTS),
     }
     if not _cache_matches(
@@ -317,7 +304,7 @@ def load_cached(
                 return None
             x_raw = raw["x"]
             aligned = (
-                x_raw.shape == (len(features_df), len(CNN_CHANNELS), 1024)
+                x_raw.shape == (len(features_df), len(CNN_CHANNELS), CNN_LENGTH)
                 and np.isfinite(x_raw).all()
                 and all(
                     column in features_df

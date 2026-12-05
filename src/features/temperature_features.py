@@ -3,12 +3,15 @@ from typing import cast, Dict, Optional
 import numpy as np
 from scipy import stats
 
+from ..config import FS
 from ..logging_config import LoggerMixin
 from ..preprocessing.filters import _positive_number
 
 
 class TemperatureFeatureExtractor(LoggerMixin):
-    def __init__(self, sampling_rate: float = 4.0):
+    PLAUSIBLE_RANGE_C = (15.0, 45.0)
+
+    def __init__(self, sampling_rate: float = FS.WRIST_TEMP):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
     def _validate_signal(self, signal: np.ndarray) -> Optional[np.ndarray]:
@@ -23,7 +26,8 @@ class TemperatureFeatureExtractor(LoggerMixin):
             return None
 
         mean_temperature = np.mean(signal)
-        if mean_temperature < 15 or mean_temperature > 45:
+        low, high = self.PLAUSIBLE_RANGE_C
+        if mean_temperature < low or mean_temperature > high:
             self.logger.warning(
                 f"Temperature out of physiological range: mean={mean_temperature:.1f}"
             )

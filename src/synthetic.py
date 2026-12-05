@@ -7,11 +7,16 @@ from typing import Any, cast, Dict, Tuple
 
 import numpy as np
 
-from .config import VALID_SUBJECTS
+from .config import FS, VALID_SUBJECTS
 from .preprocessing.filters import _positive_integer
 
-CHEST_FS = 700
-WRIST = {"BVP": 64, "EDA": 4, "TEMP": 4, "ACC": 32}
+CHEST_FS = int(FS.CHEST)
+WRIST = {
+    "BVP": int(FS.WRIST_BVP),
+    "EDA": int(FS.WRIST_EDA),
+    "TEMP": int(FS.WRIST_TEMP),
+    "ACC": int(FS.WRIST_ACC),
+}
 
 CONDITIONS = {"baseline": 1, "stress": 2, "amusement": 3}
 HR = {"baseline": 74, "stress": 86, "amusement": 80}
@@ -70,10 +75,10 @@ def _chest_block(
         ),
         sample_count,
     )
-    # Minimum duration
+    two_breaths_sec = ceil(2 * 60 / RESP_RATE[condition])
     resp = _fit_length(
         nk.rsp_simulate(
-            duration=max(seconds, ceil(2 * 60 / RESP_RATE[condition])),
+            duration=max(seconds, two_breaths_sec),
             sampling_rate=CHEST_FS,
             respiratory_rate=RESP_RATE[condition],
             random_state=seed,

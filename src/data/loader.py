@@ -1,19 +1,40 @@
 import pickle
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import AbstractSet, Dict, List, Optional, Union
 
 import numpy as np
 
 from ..cache import verified_input
-from ..config import FS, LABEL_NAMES, VALID_SUBJECTS, WESAD_DIR
+from ..config import FS, VALID_SUBJECTS, WESAD_DIR
 from ..logging_config import LoggerMixin
+
+CONDITION_LABELS = {1: "baseline", 2: "stress", 3: "amusement"}
+
+
+def window_label(
+    labels: np.ndarray,
+    purity: float,
+    eligible: AbstractSet[int] = frozenset(CONDITION_LABELS),
+) -> Optional[int]:
+    """Return the dominant label if it is eligible and covers ``purity`` of the window."""
+    if not np.isfinite(purity) or not 0 < purity <= 1:
+        raise ValueError("purity must be finite and in (0, 1]")
+    labels = np.asarray(labels).flatten()
+    if not len(labels):
+        return None
+    values, counts = np.unique(labels, return_counts=True)
+    dominant = values[counts.argmax()]
+    if dominant not in eligible:
+        return None
+    if counts.max() / counts.sum() < purity:
+        return None
+    return int(dominant)
 
 
 class WESADLoader(LoggerMixin):
     """Load trusted WESAD pickles at their recorded sampling rates."""
 
     VALID_SUBJECTS = VALID_SUBJECTS
-    LABELS = LABEL_NAMES
 
     CHEST_FS = FS.CHEST
     WRIST_ACC_FS = FS.WRIST_ACC

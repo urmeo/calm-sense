@@ -3,12 +3,13 @@ from typing import cast, Dict, List, Optional
 import numpy as np
 from scipy import stats
 
+from ..config import FS
 from ..logging_config import LoggerMixin
 from ..preprocessing.filters import _positive_number
 
 
 class EDAFeatureExtractor(LoggerMixin):
-    def __init__(self, sampling_rate: float = 4.0):
+    def __init__(self, sampling_rate: float = FS.WRIST_EDA):
         self.sampling_rate = _positive_number(sampling_rate, "sampling_rate")
 
     def _validate_signal(self, signal: Optional[np.ndarray]) -> Optional[np.ndarray]:
