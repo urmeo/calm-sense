@@ -8,7 +8,7 @@ CalmSense tests whether wearable signals can distinguish stress from baseline in
 
 [![CalmSense signal flow: recorded signals become windows, then follow independent feature-model and CNN training paths with one person held out before fitting. Results are scored and saved; supporting studies run separately.](docs/assets/pipeline.svg)](docs/assets/pipeline.svg)
 
-[Full-size diagram](docs/assets/pipeline.svg) · [Edit in Figma](https://www.figma.com/design/tfPEQsLyRoAj9yT3HrPaob?node-id=9-2)
+[Full-size diagram](docs/assets/pipeline.svg)
 
 ### Signals and models
 
