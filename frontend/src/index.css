@@ -239,12 +239,15 @@ th { font-weight: 600; }
 
 @media (min-width: 1024px) {
   .lg\:grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .lg\:grid-cols-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .lg\:hidden { display:none; }
   .lg\:p-6 { padding:1.5rem; }
   .lg\:static { position:static; }
   .lg\:translate-x-0 { --translate-x:0;transform:translateX(0); }
   .lg\:visible { visibility:visible; }
+}
+
+@media (min-width: 1280px) {
+  .xl\:grid-cols-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

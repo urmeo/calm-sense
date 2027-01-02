@@ -22,12 +22,12 @@ function MetricCard({ title, value, icon, color = 'blue' }: {
 }) {
   return (
     <Panel>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{title}</p>
           <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
         </div>
-        <div className={`p-3 rounded-lg ${CARD_COLORS[color]}`}>{icon}</div>
+        <div className={`shrink-0 p-3 rounded-lg ${CARD_COLORS[color]}`}>{icon}</div>
       </div>
     </Panel>
   );
@@ -137,7 +137,7 @@ export default function Dashboard() {
           mean across held-out subjects.
       </PageHeading>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <MetricCard title="Binary LOSO accuracy" value={pct(binary.loso_accuracy)} icon={<Activity className="w-6 h-6 text-blue-600" />} color="blue" />
         <MetricCard title="3-class LOSO accuracy" value={pct(multiclass.loso_accuracy)} icon={<Brain className="w-6 h-6 text-green-600" />} color="green" />
         <MetricCard title="Saved features" value={binary.n_features} icon={<Layers className="w-6 h-6 text-purple-600" />} color="purple" />
